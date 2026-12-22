@@ -1,0 +1,60 @@
+---
+import '@fontsource/inter-tight/latin-300.css';
+import '@fontsource/inter-tight/latin-400.css';
+import '@fontsource/inter-tight/latin-500.css';
+import letra300 from '@fontsource/inter-tight/files/inter-tight-latin-300-normal.woff2?url';
+import letra400 from '@fontsource/inter-tight/files/inter-tight-latin-400-normal.woff2?url';
+import '../estilos.css';
+import { SITE } from '../config';
+import Bio from '../componentes/Bio.astro';
+import Bola from '../componentes/Bola.astro';
+import Cuadricula from '../componentes/Cuadricula.astro';
+import Foto from '../componentes/Foto.astro';
+import Logo from '../componentes/Logo.astro';
+import Menu from '../componentes/Menu.astro';
+import Start from '../componentes/Start.astro';
+import Texto from '../componentes/Texto.astro';
+
+const url = new URL('/', Astro.site).href;
+const imagen = new URL('/compartir.jpg', Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{SITE.title}</title>
+    <meta name="description" content={SITE.description} />
+    <meta name="theme-color" content="#000000" />
+    <link rel="canonical" href={url} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:title" content={SITE.title} />
+    <meta property="og:description" content={SITE.description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={imagen} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preload" as="font" type="font/woff2" href={letra400} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={letra300} crossorigin />
+  </head>
+  <body>
+    <!-- El orden importa: cada capa tapa a la anterior. -->
+    <Bola />
+    <Cuadricula />
+    <Bio />
+    <Menu />
+    <Foto />
+    <Texto />
+    <Logo />
+    <Start />
+    <script>
+      import '../esfera/inicio';
+    </script>
+  </body>
+</html>

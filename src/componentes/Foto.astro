@@ -1,0 +1,17 @@
+<div id="view" class="full" role="dialog" aria-modal="true" aria-label="Photo" inert>
+  <div id="dim"></div><canvas id="pic2"></canvas><canvas id="pic"></canvas>
+  <div id="bar"><button id="prev" aria-label="Previous photo">←</button><div id="cap" aria-live="polite"></div><button id="next" aria-label="Next photo">→</button></div>
+</div>
+
+<style is:global>
+#view{visibility:hidden;touch-action:none;cursor:zoom-out}
+#view.on{visibility:visible}
+#dim{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s var(--soft)}
+#view.lit #dim{opacity:.94}
+#pic,#pic2{position:absolute;transform-origin:0 0;will-change:transform,opacity}
+#bar{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;align-items:center;gap:6px;opacity:0;transition:opacity .35s}
+#view.lit #bar{opacity:1;transition-delay:.3s}
+#cap{min-width:84px;text-align:center;font-variant-numeric:tabular-nums;color:#b4b4b4}
+#bar button{width:48px;height:44px;font-size:16px;opacity:.65;transition:opacity .3s}
+#bar button:hover{opacity:1}
+</style>

@@ -1,11 +1,10 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import { guardarConfig } from './tools/guardar-config.mjs';
+import { SITE } from './src/config.ts';
+
+// En las ramas de prueba de Cloudflare la imagen para compartir apunta a esa misma versión.
+const { CF_PAGES_BRANCH, CF_PAGES_URL } = process.env;
+const prueba = CF_PAGES_BRANCH && CF_PAGES_BRANCH !== 'main' ? CF_PAGES_URL : undefined;
 
 // https://astro.build/config
-export default defineConfig({
-  vite: {
-    // Botón "guardar como defecto" del panel: solo con el servidor de desarrollo.
-    plugins: [guardarConfig()],
-  },
-});
+export default defineConfig({ site: prueba ?? SITE.url });
