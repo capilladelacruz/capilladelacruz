@@ -2,6 +2,7 @@
 import { MOVE, PROJECTS } from '../config';
 import { buildWall, choose, dist, enProyecto, morph, mouse, o, pick, RAD, st, TAN, total, v, type Pagina } from './escena';
 import { $ } from './util';
+import { entrarBio, salirBio } from '../bio/bio';
 import { abierto, go, open, shut } from './visor';
 
 const gl = $('gl');
@@ -11,7 +12,7 @@ export const fromHash = (): Pagina => { const h = location.hash.slice(1); return
 /** Menú y bio: lo que cambia fuera del lienzo. */
 export const marcar = (p: Pagina) => {
   $('ui').classList.toggle('has', p !== -1); document.querySelectorAll<HTMLElement>('[data-go]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.go === String(p))));
-  $('bio').classList.toggle('on', p === 'bio'); $('bio').inert = p !== 'bio'; if (p === 'bio') $('bio').scrollTop = 0;
+  if (p === 'bio') entrarBio(); else salirBio();
 };
 export const apuntar = (p: Pagina) => { location.hash = nameOf(p); };
 export const alPulsarMenu = (ir: (p: Pagina) => void, actual: () => Pagina) => {

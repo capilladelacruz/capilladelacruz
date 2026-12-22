@@ -31,15 +31,22 @@ export const TEXT = [
 /** Lo único que queda al final. Debe ser el final del último párrafo; va en su propia línea. */
 export const QUESTION = 'Do we matter?';
 
-/** En orden, de izquierda a derecha. `id` = nombre de la foto dentro de la carpeta bio (robert.jpg, steven.jpg).
- *  `part`: lo que se lee bajo la foto; seguidos dicen CAPILLA DE LA CRUZ. `name` no se ve: describe la foto a lectores de pantalla. */
+/** La bio: los dos retratos se juntan, la foto se quema a blanco, aparece la frase y todo vuelve al revés, en bucle. */
 export const BIO = {
+  /** De izquierda a derecha. `id` = nombre de la foto en la carpeta bio (robert.jpg, steven.jpg); `name` solo describe la foto a
+   *  lectores de pantalla. Encuadre dentro del 4:5: `zoom` desde 1; `x` e `y` de -1 a 1 (solo se notan con zoom). */
   people: [
-    { id: 'robert', name: 'Robert Abad Capilla', part: 'CAPILLA' },
-    { id: 'steven', name: 'Steven Bernhard', part: 'DE LA CRUZ' },
+    { id: 'robert', name: 'Robert Abad Capilla', zoom: 1, x: 0, y: 0 },
+    { id: 'steven', name: 'Steven Bernhard', zoom: 1, x: 0, y: 0 },
   ],
-  /** Párrafos bajo las fotos, uno por línea: ['Primero.', 'Segundo.']. Vacío = no se muestra nada. */
-  text: [] as string[],
+  /** El nombre, por palabras: la primera va bajo la foto izquierda y las demás bajo la derecha. */
+  words: ['CAPILLA', 'DE', 'LA', 'CRUZ'],
+  /** La frase, por líneas ('' = línea vacía). Su última palabra es el nombre, que ya está en pantalla y no se mueve. */
+  phrase: ['We have interesting stories of our own,', 'but this is not about us.', '', 'Capilladelacruz is about'],
+  /** Segundos: pausa separados · viaje · luz (de juntos a página en blanco) · lectura con la frase completa. */
+  time: { off: 2, go: 3.4, light: 5.2, read: 3 },
+  /** Segundos: espera inicial, por palabra, pausa entre líneas, salida por palabra y fundido. */
+  say: { start: 0.35, word: 0.2, line: 0.35, out: 0.07, fade: 0.8 },
 };
 
 /** Texto de la intro, en ms: por palabra; pausa añadida tras . : ? y entre párrafos; espera al terminar; pregunta sola. */

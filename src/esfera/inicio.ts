@@ -6,6 +6,7 @@ import { cargarMiniaturas } from './fotos';
 import { fromHash, goTo, iniciarNavegacion } from './navegacion';
 import { entrarDirecto, enVideo, iniciarRecorrido } from './recorrido';
 import { $, calm } from './util';
+import { bioRetirandose, iniciarBio, prepararBio } from '../bio/bio';
 import { iniciarVisor, recolocar } from './visor';
 
 const directo = fromHash() !== -1;
@@ -26,14 +27,18 @@ if (crear()) {
     if (h !== -1) goTo(h, false); else { morph(MOVE.birth); for (const t of T) t.delay = calm ? 0 : 0.35 + t.r * 0.45; }
   };
   const loop = (now: number) => {
-    requestAnimationFrame(loop); if (!st.run) return; cuidarNitidez(); const dt = Math.min(0.04, Math.max(0, (now - last) / 1000)); last = now; if (st.frozen) return;
+    requestAnimationFrame(loop); if (!st.run) return;
+    // nunca dos escenas a la vez: la bola espera a que la luz de la bio se retire, y en la bio se para al acabar su vuelo
+    if (bioRetirandose() || (st.page === 'bio' && st.tt >= total())) { last = now; return; }
+    if (st.page === -1 && st.tt > total() + 1) prepararBio();
+    cuidarNitidez(); const dt = Math.min(0.04, Math.max(0, (now - last) / 1000)); last = now; if (st.frozen) return;
     step(dt); st.hover = st.down || st.tt < total() || mouse.x < 0 || st.page === 'bio' ? null : pick(mouse.x, mouse.y); $('gl').classList.toggle('hit', !!st.hover); draw();
   };
 
-  iniciarNavegacion(); iniciarVisor(); iniciarRecorrido(enter, () => { if (completas) subir(); }, !directo);
+  iniciarBio(() => st.tt >= total()); iniciarNavegacion(); iniciarVisor(); iniciarRecorrido(enter, () => { if (completas) subir(); }, !directo);
   addEventListener('resize', () => { encajar(); recolocar(); if (st.run && st.frozen) { step(0); draw(); } });
   requestAnimationFrame(loop);
 } else {
-  iniciarCuadricula(); iniciarRecorrido(mostrarCuadricula, () => {}, !directo);
+  iniciarBio(() => true); iniciarCuadricula(); iniciarRecorrido(mostrarCuadricula, () => {}, !directo);
 }
 if (directo) entrarDirecto();

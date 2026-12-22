@@ -41,5 +41,7 @@ imágenes de relleno.
 - `src/componentes/`: el HTML y los estilos de cada capa.
 - `src/esfera/`: el movimiento. `inicio` (arranque), `recorrido` (intro), `escena` (bola y muros), `reparto` (tamaño y filas de cada proyecto), `navegacion`
   (menú, enlaces y gestos), `visor` (foto en grande), `cuadricula` (navegadores sin WebGL), `relleno`.
+- `src/bio/`: la bio. `bio` (tiempos, frase, entrar y salir) y `foto` (el sombreador que quema la foto). La frase, los
+  tiempos y el encuadre de cada retrato se cambian en `BIO`, en `src/config.ts`.
 - `src/letra/`: IBM Plex Sans KR (Light y ExtraLight) en woff2, con su licencia. No trae tildes ni ñ.
 - `scripts/fotos.mjs`: el conversor de fotos.
