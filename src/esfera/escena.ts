@@ -1,8 +1,9 @@
 /** La escena: una sola malla instanciada; cada ficha es una foto. */
 import * as THREE from 'three';
 import { MOVE } from '../config';
-import { images, type Foto } from './fotos';
-import { $, calm, clamp, settle, smooth } from './util';
+import { images, pide, type Foto } from './fotos';
+import { repartir } from './reparto';
+import { $, calm, clamp, medirMenu, settle, smooth } from './util';
 
 export interface Ficha {
   i: number; s: number[]; p: number; m: number; first: boolean; d: number; r: number;
@@ -10,7 +11,7 @@ export interface Ficha {
   w: number; h: number; yaw: number; a: number; br: number; key: number; zn: number; front: number; e: number;
   w0: number; h0: number; y0: number; a0: number; b0: number; k0: number; delay: number; gone: boolean; hide: boolean;
 }
-interface Muro { D: number; R: number; rh: number; at: Map<Ficha, { x: number; y: number; w: number }>; mine: Ficha[]; max: number }
+interface Muro { D: number; R: number; at: Map<Ficha, { x: number; y: number; w: number; h: number }>; mine: Ficha[]; max: number }
 export type Pagina = number | 'bio';
 
 export const N = 480, TAN = Math.tan((25 * Math.PI) / 180), RAD = 11.5;
@@ -35,11 +36,12 @@ const quad = new THREE.PlaneGeometry(1, 1), geo = new THREE.InstancedBufferGeome
 geo.index = quad.index; geo.setAttribute('position', quad.attributes.position); geo.setAttribute('uv', quad.attributes.uv);
 const attr = (name: string) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * 8), 4); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(name, a); return a; };
 const aP = attr('iP'), aS = attr('iS'), aU = attr('iU');
-const mat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { map: { value: null } },
+const mat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { map: { value: null }, muro: { value: null } },
   vertexShader: `attribute vec4 iP,iS,iU;varying vec2 vU,vA;
   void main(){vU=iU.xy+uv*iU.zw;vA=iS.zw;float c=cos(iP.w),s=sin(iP.w);
   gl_Position=projectionMatrix*vec4(iP.xyz+vec3(position.x*iS.x*c,position.y*iS.y,-position.x*iS.x*s),1.);}`,
-  fragmentShader: 'uniform sampler2D map;varying vec2 vU,vA;void main(){gl_FragColor=vec4(texture2D(map,vU).rgb*vA.y,vA.x);}' });
+  // las coordenadas +10 apuntan a la textura nítida del proyecto abierto
+  fragmentShader: 'uniform sampler2D map,muro;varying vec2 vU,vA;void main(){vec3 a=texture2D(map,vU).rgb,b=texture2D(muro,vU-vec2(10.,0.)).rgb;gl_FragColor=vec4(mix(a,b,step(5.,vU.x))*vA.y,vA.x);}' });
 const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; scene.add(mesh);
 
 /* ---------- Fichas ---------- */
@@ -63,9 +65,9 @@ const deal = () => {
 };
 
 /* ---------- Todas las miniaturas en una sola textura ---------- */
-let cv: HTMLCanvasElement, sitio: Map<Foto, number[]>;
+let cv: HTMLCanvasElement, celda = 0, sitio: Map<Foto, number[]>;
 export const prepararTextura = () => {
-  deal(); const all = images.flat(), k = Math.ceil(Math.sqrt(all.length)), cell = Math.min(640, Math.floor(4000 / k));
+  deal(); const all = images.flat(), k = Math.ceil(Math.sqrt(all.length)), cell = Math.min(640, Math.floor(4000 / k)); celda = cell - 8;
   cv = document.createElement('canvas'); cv.width = cv.height = k * cell; sitio = new Map();
   all.forEach((im, j) => {
     const x = (j % k) * cell, y = Math.floor(j / k) * cell, m = cell - 8, w = Math.round(im.asp > 1 ? m : m * im.asp), h = Math.round(im.asp > 1 ? m / im.asp : m);
@@ -78,24 +80,40 @@ export const subirTextura = () => {
   mat.uniforms.map.value?.dispose(); mat.uniforms.map.value = t; R3.initTexture(t);
 };
 
+/* ---------- Nitidez: el proyecto abierto usa su propia textura, a la resolución exacta de la pantalla ---------- */
+let afinado = '';
+const soltar = () => { mat.uniforms.muro.value?.dispose(); mat.uniforms.muro.value = null; images.flat().forEach((im) => { im.uvM = undefined; }); };
+const afinar = async (clave: string) => {
+  const { wall } = st, k = (innerHeight / 2 / TAN / (wall.D * 0.88)) * R3.getPixelRatio(), vale = () => afinado === clave;
+  const piezas = wall.mine.map((t) => { const im = imgOf(t), e = wall.at.get(t)!; return { im, x: 0, y: 0, w: Math.round(e.w * k), h: Math.round(e.h * k) }; });
+  if (!piezas.some((q) => Math.max(q.w, q.h) > celda)) { soltar(); return; }
+  const fuentes = piezas.map((q) => (Math.max(q.w, q.h) > 950 && q.im.url ? pide(q.im.url, 'low').catch(() => q.im.thumb) : Promise.resolve(q.im.thumb)));
+  const ancho = Math.min(4096, R3.capabilities.maxTextureSize); let x = 0, y = 0, alta = 0;
+  for (const q of piezas) { const m = Math.min(1, (ancho - 8) / q.w); q.w = Math.round(q.w * m); q.h = Math.round(q.h * m); if (x + q.w + 8 > ancho) { x = 0; y += alta; alta = 0; } q.x = x + 4; q.y = y + 4; x += q.w + 8; alta = Math.max(alta, q.h + 8); }
+  const alto = y + alta, e = Math.min(1, ancho / alto), c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = Math.round(ancho * e); c.height = Math.round(alto * e); g.imageSmoothingQuality = 'high';
+  for (const [i, q] of piezas.entries()) { const s = await fuentes[i]; await new Promise(requestAnimationFrame); if (!vale()) return; if (s) g.drawImage(s, q.x * e, q.y * e, q.w * e, q.h * e); } // una por fotograma: sin tirones
+  const t = new THREE.CanvasTexture(c); t.anisotropy = R3.capabilities.getMaxAnisotropy(); t.minFilter = THREE.LinearMipmapLinearFilter; R3.initTexture(t);
+  soltar(); mat.uniforms.muro.value = t; piezas.forEach((q) => { q.im.uvM = [10 + (q.x * e + 1) / c.width, 1 - ((q.y + q.h) * e - 1) / c.height, (q.w * e - 2) / c.width, (q.h * e - 2) / c.height]; });
+};
+/** Se llama en cada fotograma: con el muro ya quieto prepara su textura nítida, y de vuelta en la bola la suelta. */
+export const cuidarNitidez = () => {
+  if (st.tt < total()) return; const clave = enProyecto() ? `${st.page} ${innerWidth} ${innerHeight}` : '';
+  if (clave === afinado || st.page === 'bio') return; afinado = clave; if (clave) afinar(clave); else soltar();
+};
+
 /* ---------- Colocación ---------- */
 const size = (t: Ficha, h: number) => { const q = Math.sqrt(imgOf(t).asp); return [h * q, h / q]; };
 const inWall = (t: Ficha) => enProyecto() && st.wall.at.has(t);
 
-/** Muro del proyecto: cada foto una vez, en orden, en filas y en curva. */
+/** Muro del proyecto: cada foto una vez, en orden, en filas y en curva suave, llenando el hueco entre el menú y el borde de abajo. */
 export const buildWall = () => {
-  const tall = st.asp < 0.8, D = 17, R = 27, H = 2 * TAN * D * (tall ? 0.66 : 0.74), gap = 0.34, mine = T.filter((t) => t.p === st.page && t.first).sort((a, b) => a.m - b.m);
-  let am = 0; while (am < 1.1 && (R * Math.sin(am)) / (D - R * (1 - Math.cos(am))) < TAN * st.asp * 0.93) am += 0.01;
-  const W = 2 * R * am, sum = mine.reduce((s, t) => s + imgOf(t).asp, 0); let rows: { w: number; l: Ficha[] }[] = [], rh = 0, fits = false, M = 0;
-  const lay = (n: number, read: boolean) => {
-    rh = Math.min(H * 0.6, (H - gap * (n - 1)) / n); rows = Array.from({ length: n }, () => ({ w: -gap, l: [] })); let acc = 0;
-    mine.forEach((t) => { const a = imgOf(t).asp, r = read ? Math.min(n - 1, Math.floor(((acc + a / 2) / sum) * n)) : rows.reduce((b, x, i) => (x.w < rows[b].w - 0.01 ? i : b), 0); acc += a; rows[r].l.push(t); rows[r].w += a * rh + gap; });
-    return Math.max(...rows.map((x) => x.w));
-  };
-  for (let n = 1; n <= (tall ? 6 : 4) && !fits; n++) { M = lay(n, true); fits = M <= W; } if (!fits) M = lay(tall ? 4 : 3, false);
-  const at: Muro['at'] = new Map(), n = rows.length;
-  rows.forEach((x, r) => { let q = fits ? -x.w / 2 : -M / 2; x.l.forEach((t) => { const w = imgOf(t).asp * rh; at.set(t, { x: q + w / 2, y: ((n - 1) / 2 - r) * (rh + gap) - 0.35, w }); q += w + gap; }); });
-  st.wall = { D, R, rh, at, mine, max: fits ? 0 : (M - W) / 2 + 0.6 }; o.sc = clamp(o.sc, -st.wall.max, st.wall.max);
+  const D = 17, R = 45, f = innerHeight / 2 / TAN, chico = innerWidth < 700, borde = chico ? 12 : 20, gap = ((chico ? 8 : 12) * D) / f, mine = T.filter((t) => t.p === st.page && t.first).sort((a, b) => a.m - b.m);
+  let am = 0; while (am < 1.1 && ((R * Math.sin(am)) / (D - R * (1 - Math.cos(am)))) * f < innerWidth / 2 - borde) am += 0.002;
+  const W = 2 * R * am, hondo = (L: number) => D - R * (1 - Math.cos(Math.min(L / 2 / R, am))), arriba = innerHeight / 2 - menu - (chico ? 6 : 10), abajo = innerHeight / 2 - borde;
+  const { filas, L } = repartir(mine.map((t) => imgOf(t).asp), { ancho: W, alto: (l) => ((arriba + abajo) * hondo(l)) / f, gap, minimo: (155 * D) / f, maximo: (330 * D) / f });
+  const at: Muro['at'] = new Map(), H = filas.reduce((s, x) => s + x.h, gap * (filas.length - 1)); let y = (((arriba - abajo) / 2) * hondo(L)) / f + H / 2;
+  filas.forEach(({ h, l }) => { let x = -L / 2; l.forEach((i) => { const w = imgOf(mine[i]).asp * h; at.set(mine[i], { x: x + w / 2, y: y - h / 2, w, h }); x += w + gap; }); y -= h + gap; });
+  st.wall = { D, R, at, mine, max: Math.max(0, (L - W) / 2) }; o.sc = clamp(o.sc, -st.wall.max, st.wall.max);
 };
 /** De cada foto viaja la copia que se está viendo de frente. */
 export const choose = (p: number) => { const best = new Map<number, Ficha>(); for (const t of T) { if (t.p !== p) continue; t.first = false; const b = best.get(t.m); if (!b || t.zn > b.zn) best.set(t.m, t); } best.forEach((t) => { t.first = true; }); };
@@ -107,7 +125,7 @@ export const target = (t: Ficha) => {
   let x, y, z, w, h, yaw = 0, a = 1, b = 1;
   if (inWall(t)) {
     const { wall } = st, e = wall.at.get(t)!, an = clamp((e.x - o.sc) / wall.R, -1.6, 1.6);
-    x = wall.R * Math.sin(an); z = -wall.D + wall.R * (1 - Math.cos(an)); y = e.y; w = e.w; h = wall.rh; yaw = -an; a = 1 - smooth(0.95, 1.25, Math.abs(an));
+    x = wall.R * Math.sin(an); z = -wall.D + wall.R * (1 - Math.cos(an)); y = e.y; w = e.w; h = e.h; yaw = -an; a = 1 - smooth(0.95, 1.25, Math.abs(an));
   } else if (st.page === -1) {
     const [sx, sy, sz] = t.s, cy = Math.cos(o.ry), si = Math.sin(o.ry), X = sx * cy - sz * si, Z0 = sx * si + sz * cy, c = Math.cos(o.rx), s = Math.sin(o.rx), Z = sy * s + Z0 * c;
     x = RAD * X; y = RAD * (sy * c - Z0 * s); z = RAD * Z - dist() + o.zoom; t.zn = Z; [w, h] = size(t, 1.5 + t.d * 0.5); b = 0.14 + 0.86 * smooth(-1, 0.7, Z);
@@ -159,14 +177,16 @@ export const draw = () => {
   }
   list.sort((a, b) => a[0] - b[0]); const P = aP.array as Float32Array, S = aS.array as Float32Array, U = aU.array as Float32Array;
   for (let j = 0, q = 0; j < list.length; j++, q += 4) {
-    const [, t, a] = list[j], u = imgOf(t).uv;
+    const [, t, a] = list[j], im = imgOf(t), u = (t.first && im.uvM) || im.uv;
     P[q] = t.pos[0]; P[q + 1] = t.pos[1]; P[q + 2] = t.pos[2]; P[q + 3] = t.yaw; S[q] = t.w; S[q + 1] = t.h; S[q + 2] = a; S[q + 3] = t.br; U[q] = u[0]; U[q + 1] = u[1]; U[q + 2] = u[2]; U[q + 3] = u[3];
   }
   geo.instanceCount = list.length; aP.needsUpdate = aS.needsUpdate = aU.needsUpdate = true; R3.render(scene, cam);
 };
 
-/** Ajusta el lienzo a la ventana. */
+/** Ajusta el lienzo a la ventana. `menu`: dónde acaba el menú, en px. */
+let menu = 58;
 export const encajar = () => {
+  menu = medirMenu();
   R3.setPixelRatio(Math.min(2, devicePixelRatio)); R3.setSize(innerWidth, innerHeight, false); st.asp = innerWidth / innerHeight; cam.aspect = st.asp; cam.updateProjectionMatrix(); if (enProyecto()) buildWall();
 };
 

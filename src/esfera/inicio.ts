@@ -1,7 +1,7 @@
 /** Arranque: prepara la bola, carga las miniaturas durante la intro y une las piezas. */
 import { LOAD_WAIT, MOVE } from '../config';
 import { iniciarCuadricula, mostrarCuadricula } from './cuadricula';
-import { crear, draw, encajar, goal, morph, mouse, o, pegar, pick, prepararTextura, st, step, subirTextura, T, target, total } from './escena';
+import { crear, cuidarNitidez, draw, encajar, goal, morph, mouse, o, pegar, pick, prepararTextura, st, step, subirTextura, T, target, total } from './escena';
 import { cargarMiniaturas } from './fotos';
 import { fromHash, goTo, iniciarNavegacion } from './navegacion';
 import { entrarDirecto, enVideo, iniciarRecorrido } from './recorrido';
@@ -26,7 +26,7 @@ if (crear()) {
     if (h !== -1) goTo(h, false); else { morph(MOVE.birth); for (const t of T) t.delay = calm ? 0 : 0.35 + t.r * 0.45; }
   };
   const loop = (now: number) => {
-    requestAnimationFrame(loop); if (!st.run) return; const dt = Math.min(0.04, Math.max(0, (now - last) / 1000)); last = now; if (st.frozen) return;
+    requestAnimationFrame(loop); if (!st.run) return; cuidarNitidez(); const dt = Math.min(0.04, Math.max(0, (now - last) / 1000)); last = now; if (st.frozen) return;
     step(dt); st.hover = st.down || st.tt < total() || mouse.x < 0 || st.page === 'bio' ? null : pick(mouse.x, mouse.y); $('gl').classList.toggle('hit', !!st.hover); draw();
   };
 
