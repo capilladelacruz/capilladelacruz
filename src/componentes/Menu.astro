@@ -11,7 +11,10 @@ import { PROJECTS, SITE } from '../config';
 
 <style is:global>
 #ui{pointer-events:none}
-#top{position:absolute;left:0;right:0;top:0;padding:14px 24px 56px;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:24px;background:linear-gradient(#000d,#0008 45%,#0000)}
+#top{position:absolute;left:0;right:0;top:0;padding:14px 24px 56px;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:24px}
+#top::before{content:"";position:absolute;inset:0;background:linear-gradient(#000d,#0008 45%,#0000);transition:opacity .6s var(--soft)}
+#bio.on~#ui #top::before{opacity:0} /* en la bio no hay fotos detrás del menú: que no oscurezca los retratos */
+#top>*{position:relative}
 #top>*{opacity:0;transform:translateY(-8px);transition:opacity .4s,transform .4s}
 #ui.on #top>*{opacity:1;transform:none;pointer-events:auto;transition:opacity 1.2s var(--soft) var(--d),transform 1.2s var(--soft) var(--d)}
 #home{justify-self:start;min-height:44px;letter-spacing:.12em}

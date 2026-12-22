@@ -30,16 +30,15 @@ export const TEXT = [
 /** Lo único que queda al final. Debe ser el final del último párrafo; va en su propia línea. */
 export const QUESTION = 'Do we matter?';
 
-/** `id` = nombre de la foto dentro de la carpeta bio (steven.jpg, robert.jpg). */
+/** En orden, de izquierda a derecha. `id` = nombre de la foto dentro de la carpeta bio (robert.jpg, steven.jpg).
+ *  `part`: lo que va bajo el nombre; leídos seguidos dicen CAPILLA DE LA CRUZ. */
 export const BIO = {
   people: [
-    { id: 'steven', name: 'Steven Bernhard', place: 'Geneva' },
-    { id: 'robert', name: 'Robert Abad Capilla', place: 'Antwerp' },
+    { id: 'robert', name: 'Robert Abad Capilla', part: 'CAPILLA' },
+    { id: 'steven', name: 'Steven Bernhard', part: 'DE LA CRUZ' },
   ],
-  text: [
-    'Two particles, two separate trajectories.',
-    'Each one gathers alone, in silence. Capilladelacruz is what happens when they meet.',
-  ],
+  /** Párrafos bajo las fotos, uno por línea: ['Primero.', 'Segundo.']. Vacío = no se muestra nada. */
+  text: [] as string[],
 };
 
 /** Texto de la intro, en ms: por palabra; pausa añadida tras . : ? y entre párrafos; espera al terminar; pregunta sola. */
