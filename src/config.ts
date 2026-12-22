@@ -31,7 +31,7 @@ export const TEXT = [
 export const QUESTION = 'Do we matter?';
 
 /** En orden, de izquierda a derecha. `id` = nombre de la foto dentro de la carpeta bio (robert.jpg, steven.jpg).
- *  `part`: lo que va bajo el nombre; leídos seguidos dicen CAPILLA DE LA CRUZ. */
+ *  `part`: lo que se lee bajo la foto; seguidos dicen CAPILLA DE LA CRUZ. `name` no se ve: describe la foto a lectores de pantalla. */
 export const BIO = {
   people: [
     { id: 'robert', name: 'Robert Abad Capilla', part: 'CAPILLA' },
