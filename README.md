@@ -28,4 +28,5 @@ imágenes de relleno.
 - `src/componentes/`: el HTML y los estilos de cada capa.
 - `src/esfera/`: el movimiento. `inicio` (arranque), `recorrido` (intro), `escena` (bola y muros), `navegacion`
   (menú, enlaces y gestos), `visor` (foto en grande), `cuadricula` (navegadores sin WebGL), `relleno`.
+- `src/letra/`: IBM Plex Sans KR (Light y ExtraLight) en woff2, con su licencia. No trae tildes ni ñ.
 - `scripts/fotos.mjs`: el conversor de fotos.

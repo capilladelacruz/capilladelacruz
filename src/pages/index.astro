@@ -1,9 +1,6 @@
 ---
-import '@fontsource/inter-tight/latin-300.css';
-import '@fontsource/inter-tight/latin-400.css';
-import '@fontsource/inter-tight/latin-500.css';
-import letra300 from '@fontsource/inter-tight/files/inter-tight-latin-300-normal.woff2?url';
-import letra400 from '@fontsource/inter-tight/files/inter-tight-latin-400-normal.woff2?url';
+import letra200 from '../letra/IBMPlexSansKR-ExtraLight.woff2?url';
+import letra300 from '../letra/IBMPlexSansKR-Light.woff2?url';
 import '../estilos.css';
 import { SITE } from '../config';
 import Bio from '../componentes/Bio.astro';
@@ -40,7 +37,7 @@ const imagen = new URL('/compartir.jpg', Astro.site).href;
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="preload" as="font" type="font/woff2" href={letra400} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={letra200} crossorigin />
     <link rel="preload" as="font" type="font/woff2" href={letra300} crossorigin />
   </head>
   <body>

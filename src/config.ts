@@ -27,6 +27,8 @@ export const TEXT = [
   'Capilladelacruz always remains, somewhere in the distance, omnipresent. It becomes tangible only through images, giving shape to something we never thought could exist.',
   'And now, we ask you: Do we matter?',
 ];
+/** Lo único que queda al final. Debe ser el final del último párrafo; va en su propia línea. */
+export const QUESTION = 'Do we matter?';
 
 /** `id` = nombre de la foto dentro de la carpeta bio (steven.jpg, robert.jpg). */
 export const BIO = {
@@ -40,8 +42,8 @@ export const BIO = {
   ],
 };
 
-/** Texto de la intro, en ms. */
-export const READ = { word: 75, stop: 260, para: 420, hold: 4500, question: 2600 };
+/** Texto de la intro, en ms: por palabra; pausa añadida tras . : ? y entre párrafos; espera al terminar; pregunta sola. */
+export const READ = { word: 200, stop: 450, para: 900, hold: 3000, question: 2600 };
 /** white: segundos finales en que el vídeo funde a blanco · wait: ms máximos sin avanzar antes de saltarlo. */
 export const FILM = { white: 1.9, wait: 7000 };
 /** Giro en rad/s; tiempos en s (photo en ms). */

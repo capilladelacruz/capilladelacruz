@@ -1,5 +1,5 @@
 /** Recorrido: start → logo → texto → bola. */
-import { FILM, READ, TEXT } from '../config';
+import { FILM, QUESTION, READ, TEXT } from '../config';
 import { $, calm, clamp } from './util';
 
 /** Fases: 0 start · 1 vídeo · 1.5 saltando el vídeo · 2 texto · 3 dentro */
@@ -35,8 +35,13 @@ const play = () => {
 };
 const hush = () => { const v0 = film.volume, t0 = performance.now(), f = () => { const x = clamp((performance.now() - t0) / 500, 0, 1); film.volume = v0 * (1 - x); if (x < 1) requestAnimationFrame(f); else film.pause(); }; f(); };
 
+const palabras = (t: string, clase = '') => t.trim().split(' ').map((w) => `<span${clase}>${w}</span>`).join(' ');
+const parrafo = (p: string, i: number) => {
+  const final = i === TEXT.length - 1 && p.endsWith(QUESTION);
+  return '<p>' + (final ? palabras(p.slice(0, -QUESTION.length)) + '<br>' + palabras(QUESTION, ' class="q"') : palabras(p)) + '</p>';
+};
 const write = () => {
-  if (phase >= 2) return; phase = 2; clearTimeout(timer); hush(); const bx = $('txt'); bx.className = ''; bx.innerHTML = TEXT.map((p) => '<p>' + p.split(' ').map((w) => `<span>${w}</span>`).join(' ') + '</p>').join('');
+  if (phase >= 2) return; phase = 2; clearTimeout(timer); hush(); const bx = $('txt'); bx.className = ''; bx.innerHTML = TEXT.map(parrafo).join('');
   $('write').classList.add('on'); $('write').inert = false; $('write').scrollTop = 0; $('logo').classList.remove('on'); $('logo').inert = true; const w = [...bx.querySelectorAll('span')]; let i = 0;
   const next = () => {
     if (calm) { w.forEach((e) => e.classList.add('in')); i = w.length; } else w[i++].classList.add('in');

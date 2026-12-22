@@ -7,7 +7,7 @@ import { $, calm, clamp, settle, smooth } from './util';
 export interface Ficha {
   i: number; s: number[]; p: number; m: number; first: boolean; d: number; r: number;
   pos: number[]; off: number[]; out: number[];
-  w: number; h: number; yaw: number; a: number; br: number; hv: number; key: number; zn: number; front: number; e: number;
+  w: number; h: number; yaw: number; a: number; br: number; key: number; zn: number; front: number; e: number;
   w0: number; h0: number; y0: number; a0: number; b0: number; k0: number; delay: number; gone: boolean; hide: boolean;
 }
 interface Muro { D: number; R: number; rh: number; at: Map<Ficha, { x: number; y: number; w: number }>; mine: Ficha[]; max: number }
@@ -17,10 +17,10 @@ export const N = 480, TAN = Math.tan((25 * Math.PI) / 180), RAD = 11.5;
 
 /** Estado compartido. page: -1 bola · 0,1,2 proyecto · 'bio' */
 export const st = {
-  page: -1 as Pagina, asp: 1, tt: 99, dur: 1, clock: 0, run: false, frozen: false,
+  page: -1 as Pagina, asp: 1, tt: 99, dur: 1, run: false, frozen: false,
   hover: null as Ficha | null, wall: null as unknown as Muro, down: null as { t: number; m: number; x: number; y: number } | null,
 };
-export const o = { rx: 0, ry: 0, sc: 0, zoom: 0 }, v = { x: 0, y: 0, z: 0 }, mouse = { x: -1, y: -1, nx: 0, ny: 0, sx: 0, sy: 0 };
+export const o = { rx: 0, ry: 0, sc: 0, zoom: 0 }, v = { x: 0, y: 0, z: 0 }, mouse = { x: -1, y: -1 };
 /** ¿Está la página en un proyecto? */
 export const enProyecto = () => typeof st.page === 'number' && st.page >= 0;
 
@@ -46,7 +46,7 @@ const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; scene.add(mes
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const SLOT = Array.from({ length: N }, (_, i) => { const u = 1 - (2 * (i + 0.5)) / N, w = Math.sqrt(1 - u * u), f = i * 2.399963; return [w * Math.cos(f), u, w * Math.sin(f)]; });
 export const T: Ficha[] = SLOT.map((s, i) => ({ i, s, p: 0, m: 0, first: false, d: rnd(), r: rnd(), pos: [0, 0, -36], off: [0, 0, 0], out: [0, 0, -20],
-  w: 0, h: 0, yaw: 0, a: 0, br: 1, hv: 1, key: -60, zn: 1, front: 1, e: 0, w0: 0, h0: 0, y0: 0, a0: 0, b0: 1, k0: -60, delay: 0, gone: true, hide: false }));
+  w: 0, h: 0, yaw: 0, a: 0, br: 1, key: -60, zn: 1, front: 1, e: 0, w0: 0, h0: 0, y0: 0, a0: 0, b0: 1, k0: -60, delay: 0, gone: true, hide: false }));
 export const imgOf = (t: Ficha) => images[t.p][t.m];
 
 /** Reparte las fotos por la bola: mismas veces cada una y las copias lo más lejos posible. */
@@ -132,8 +132,7 @@ export const total = () => st.dur + 0.6;
 
 /** Un paso de animación. */
 export const step = (dt: number) => {
-  st.tt += dt; st.clock += dt; const ball = st.page === -1, k = Math.exp(-dt * 3), m = 1 - Math.exp(-dt * 5);
-  mouse.sx += (mouse.nx - mouse.sx) * m; mouse.sy += (mouse.ny - mouse.sy) * m;
+  st.tt += dt; const ball = st.page === -1, k = Math.exp(-dt * 3);
   if (!st.down) {
     if (ball) { if (!calm) o.ry -= dt * MOVE.spin; o.ry -= v.x * dt * 0.075; o.rx -= v.y * dt * 0.075; o.rx *= Math.exp(-dt * 0.12); }
     else if (enProyecto()) o.sc -= v.x * dt;
@@ -141,12 +140,10 @@ export const step = (dt: number) => {
   }
   o.zoom += v.z * dt; v.z *= k; o.zoom = clamp(o.zoom, 0, 13); if (!ball) o.zoom *= k; o.rx = clamp(o.rx, -0.9, 0.9);
   if (enProyecto()) o.sc = clamp(o.sc, -st.wall.max, st.wall.max);
-  const px = calm ? 0 : mouse.sx * 0.4, py = calm ? 0 : mouse.sy * 0.3, sway = calm || !ball ? 0 : Math.sin(st.clock * 0.5) * 0.14, kh = 1 - Math.exp(-dt * 9);
   for (const t of T) {
     target(t); const x = (st.tt - t.delay) / st.dur, f = settle(x), e = 1 - f, fa = t.gone ? settle(x * 1.7) : t.a0 < 0.05 ? settle(x * 1.25) : f;
     for (let q = 0; q < 3; q++) t.pos[q] = goal[q] + t.off[q] * e;
-    const far = ball ? 1 : 1 + t.pos[2] / 60; t.pos[0] -= px * far; t.pos[1] += sway - py * far;
-    t.hv += ((t === st.hover ? 1.045 : 1) - t.hv) * kh; let dy = goal[5] - t.y0; dy -= Math.round(dy / 6.283185) * 6.283185;
+    let dy = goal[5] - t.y0; dy -= Math.round(dy / 6.283185) * 6.283185;
     t.w = goal[3] * f + t.w0 * e; t.h = goal[4] * f + t.h0 * e; t.yaw = t.y0 + dy * f; t.a = goal[6] * fa + t.a0 * (1 - fa); t.br = goal[7] * f + t.b0 * e; t.e = e;
     t.front = ball ? smooth(-0.02, 0.24, t.zn) : 1; // en la bola cada foto tiene capa fija: girando nunca se cruzan
     t.key = (ball ? (t.zn > -0.02 ? -20 : -42) + t.i / N : inWall(t) ? -5 + t.i / N : -30 + t.i / N) * f + t.k0 * e;
@@ -163,7 +160,7 @@ export const draw = () => {
   list.sort((a, b) => a[0] - b[0]); const P = aP.array as Float32Array, S = aS.array as Float32Array, U = aU.array as Float32Array;
   for (let j = 0, q = 0; j < list.length; j++, q += 4) {
     const [, t, a] = list[j], u = imgOf(t).uv;
-    P[q] = t.pos[0]; P[q + 1] = t.pos[1]; P[q + 2] = t.pos[2]; P[q + 3] = t.yaw; S[q] = t.w * t.hv; S[q + 1] = t.h * t.hv; S[q + 2] = a; S[q + 3] = t.br; U[q] = u[0]; U[q + 1] = u[1]; U[q + 2] = u[2]; U[q + 3] = u[3];
+    P[q] = t.pos[0]; P[q + 1] = t.pos[1]; P[q + 2] = t.pos[2]; P[q + 3] = t.yaw; S[q] = t.w; S[q + 1] = t.h; S[q + 2] = a; S[q + 3] = t.br; U[q] = u[0]; U[q + 1] = u[1]; U[q + 2] = u[2]; U[q + 3] = u[3];
   }
   geo.instanceCount = list.length; aP.needsUpdate = aS.needsUpdate = aU.needsUpdate = true; R3.render(scene, cam);
 };
@@ -174,5 +171,5 @@ export const encajar = () => {
 };
 
 /* ---------- Foto bajo el cursor ---------- */
-export const rect = (t: Ficha) => { const f = innerHeight / 2 / TAN / -t.pos[2], w = t.w * t.hv * Math.abs(Math.cos(t.yaw)) * f, h = t.h * t.hv * f; return { x: innerWidth / 2 + t.pos[0] * f - w / 2, y: innerHeight / 2 - t.pos[1] * f - h / 2, w, h }; };
+export const rect = (t: Ficha) => { const f = innerHeight / 2 / TAN / -t.pos[2], w = t.w * Math.abs(Math.cos(t.yaw)) * f, h = t.h * f; return { x: innerWidth / 2 + t.pos[0] * f - w / 2, y: innerHeight / 2 - t.pos[1] * f - h / 2, w, h }; };
 export const pick = (x: number, y: number) => { let b: Ficha | null = null; for (const t of T) { if (t.a * t.front < 0.4 || t.pos[2] > -1) continue; const r = rect(t); if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h && (!b || t.key > b.key)) b = t; } return b; };

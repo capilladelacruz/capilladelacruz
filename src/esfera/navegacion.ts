@@ -35,7 +35,7 @@ export const iniciarNavegacion = () => {
   const turn = (dx: number, dy: number) => { if (st.page === -1) { o.ry -= dx * 0.075; o.rx -= dy * 0.075; } else if (enProyecto()) o.sc -= dx; };
   gl.addEventListener('pointerdown', (e) => { gl.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); st.down = { t: performance.now(), m: 0, x: e.clientX, y: e.clientY }; v.x = v.y = 0; pinch = 0; gl.classList.add('drag'); });
   gl.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.nx = (e.clientX / innerWidth) * 2 - 1; mouse.ny = 1 - (e.clientY / innerHeight) * 2; } else mouse.x = -1;
+    if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; } else mouse.x = -1;
     const { down } = st; if (!down || !pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) v.z += (d - pinch) * 0.18; pinch = d; down.m = 99; return; }
     const u = (2 * TAN * (st.page === -1 ? dist() - RAD : 17)) / innerHeight, dx = (e.clientX - down.x) * u, dy = -(e.clientY - down.y) * u, now = performance.now(), dt = Math.max(8, now - down.t) / 1000;
@@ -45,7 +45,7 @@ export const iniciarNavegacion = () => {
     if (!pts.delete(e.pointerId)) return; if (pts.size) { pinch = 0; return; } const c = st.down!; st.down = null; gl.classList.remove('drag');
     if (c.m < 7) { v.x = v.y = 0; if (e.type === 'pointerup' && st.tt > total() * 0.7) { const t = pick(e.clientX, e.clientY); if (t) open(t); else if (enProyecto()) goTo(-1); } } else if (performance.now() - c.t > 90) v.x = v.y = 0;
   };
-  gl.addEventListener('pointerup', lift); gl.addEventListener('pointercancel', lift); gl.addEventListener('pointerleave', () => { mouse.x = -1; mouse.nx = mouse.ny = 0; });
+  gl.addEventListener('pointerup', lift); gl.addEventListener('pointercancel', lift); gl.addEventListener('pointerleave', () => { mouse.x = -1; });
   gl.addEventListener('wheel', (e) => { e.preventDefault(); const m = e.deltaMode ? 18 : 1; if (st.page === -1) v.z -= e.deltaY * m * 0.045; else if (enProyecto()) v.x -= (e.deltaY + e.deltaX) * m * 0.05; }, { passive: false });
   addEventListener('keydown', (e) => {
     if (!st.run) return; const back = e.key === 'Escape', dx = ({ ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>)[e.key];
