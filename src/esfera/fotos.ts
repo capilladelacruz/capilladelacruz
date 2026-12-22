@@ -1,6 +1,5 @@
 /** Las fotos de cada proyecto, sus miniaturas y sus versiones grandes. */
 import { PROJECTS } from '../config';
-import datos from '../datos/fotos.json';
 
 export interface Foto {
   p: number; i: number; asp: number;
@@ -11,18 +10,21 @@ export interface Foto {
   kind: number; seed: number;
   /** Su hueco en la textura común. */
   uv: number[];
+  /** Y en la textura nítida del proyecto abierto. */
+  uvM?: number[];
 }
 
 const ASP = [0.667, 1.5, 0.8, 1.5, 0.667, 1, 1.33, 0.75];
-const lista = datos as Record<string, { id: string; w: number; h: number }[]>;
+/** La lista ordenada viene escrita en la propia página (ver src/datos/galeria.ts). */
+const lista = JSON.parse(document.getElementById('datos')!.textContent!) as Record<string, { id: string; w: number; h: number }[]>;
 
 export const images: Foto[][] = PROJECTS.map((pr, p) => {
-  const fotos = lista[pr.slug] ?? [];
-  if (fotos.length) return fotos.map((f, i) => ({ p, i, kind: pr.kind, seed: 0, uv: [], asp: f.w / f.h, mini: `/fotos/${pr.slug}/${f.id}-mini.webp`, url: `/fotos/${pr.slug}/${f.id}.webp` }));
-  return Array.from({ length: pr.n }, (_, i) => ({ p, i, kind: pr.kind, seed: pr.kind * 40 + i * 1.37 + 3, uv: [], asp: ASP[(i * 5 + p * 3) % 8] }));
+  const fotos = lista[pr.slug] ?? [], kind = pr.kind ?? p % 4;
+  if (fotos.length) return fotos.map((f, i) => ({ p, i, kind, seed: 0, uv: [], asp: f.w / f.h, mini: `/fotos/${pr.slug}/${f.id}-mini.webp`, url: `/fotos/${pr.slug}/${f.id}.webp` }));
+  return Array.from({ length: pr.n ?? 8 }, (_, i) => ({ p, i, kind, seed: kind * 40 + i * 1.37 + 3, uv: [], asp: ASP[(i * 5 + p * 3) % 8] }));
 });
 
-const pide = async (src: string, prisa: 'low' | 'high') => {
+export const pide = async (src: string, prisa: 'low' | 'high') => {
   const g = new Image(); g.fetchPriority = prisa; g.src = src;
   await g.decode(); return g;
 };

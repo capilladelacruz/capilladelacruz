@@ -1,0 +1,54 @@
+---
+/** Página para ordenar las fotos. Solo en desarrollo: ver integracion.ts. */
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ordenar fotos</title>
+    <link rel="icon" type="image/png" href="/favicon-32.png" />
+  </head>
+  <body>
+    <header>
+      <h1>Ordenar fotos</h1>
+      <p>Arrastra una foto para moverla. Se guarda solo.</p>
+      <span id="aviso" role="status"></span>
+      <button id="deshacer" disabled>Deshacer</button>
+      <a href="/" target="_blank">Ver la web</a>
+    </header>
+    <main id="lista"></main>
+    <script>
+      import './pagina';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+body{margin:0;background:#111;color:#eee;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;padding:14px 28px;background:#111;border-bottom:1px solid #2c2c2c}
+h1{margin:0;font-size:17px;font-weight:600}
+header p{margin:0;color:#a5a5a5}
+#aviso{margin-left:auto;color:#8fd19e}
+#aviso.mal{color:#ff9b8a}
+button,header a{font:inherit;color:#eee;background:#262626;border:0;border-radius:7px;padding:8px 14px;cursor:pointer;text-decoration:none}
+button:hover,header a:hover{background:#363636}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid #8ab4ff;outline-offset:2px}
+section{padding:26px 28px 14px}
+h2{display:flex;align-items:baseline;gap:12px;margin:0 0 14px;font-size:16px;font-weight:600}
+h2 small{font-size:14px;font-weight:400;color:#a5a5a5}
+ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+li{position:relative;aspect-ratio:1;border-radius:8px;background:#1c1c1c;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+li img{width:100%;height:100%;padding:8px 8px 40px;object-fit:contain;pointer-events:none;display:block}
+li b{position:absolute;left:12px;bottom:10px;font-weight:500;color:#a5a5a5;font-variant-numeric:tabular-nums}
+li button{position:absolute;right:6px;bottom:6px;padding:4px 10px;font-size:13px}
+li.oculta img{opacity:.22}
+li.oculta b{visibility:hidden}
+li.hueco{opacity:.25}
+.vuela{position:fixed;z-index:9;margin:0;pointer-events:none;border-radius:8px;background:#262626;box-shadow:0 14px 40px #000b;transform:scale(1.04)}
+.vacio{color:#a5a5a5}
+body.arrastrando,body.arrastrando *{cursor:grabbing!important}
+</style>

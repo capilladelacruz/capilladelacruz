@@ -10,9 +10,10 @@ export const SITE = {
   instagram: 'https://www.instagram.com/capilladelacruz/',
 };
 
-/** `slug` = carpeta de fotos y enlace (#la-bandera). `n` y `kind` solo se usan si al proyecto le faltan fotos:
+/** Proyecto nuevo: crea su carpeta en ~/Developer/capilla-fotos, añade aquí { name, slug } y ejecuta `npm run fotos`.
+ *  `slug` = nombre de la carpeta y enlace (#la-bandera). Opcionales, solo si aún no tiene fotos: `n` y `kind`,
  *  cuántas imágenes de relleno y de qué tipo (0 luz · 1 tela · 2 baile · 3 mar). */
-export const PROJECTS = [
+export const PROJECTS: { name: string; slug: string; n?: number; kind?: number }[] = [
   { name: 'ES LOVE ESTALLADO', slug: 'es-love-estallado', n: 15, kind: 0 },
   { name: 'LA BANDERA', slug: 'la-bandera', n: 14, kind: 1 },
   { name: 'LA BALA', slug: 'la-bala', n: 6, kind: 3 },
