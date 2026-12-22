@@ -43,6 +43,8 @@ export const BIO = {
 
 /** Texto de la intro, en ms: por palabra; pausa añadida tras . : ? y entre párrafos; espera al terminar; pregunta sola. */
 export const READ = { word: 200, stop: 450, para: 900, hold: 3000, question: 2600 };
+/** Vídeo de la intro según la forma de la pantalla (archivos en public/). */
+export const VIDEO = { horizontal: '/logo.mp4', vertical: '/logo-vertical.mp4' };
 /** white: segundos finales en que el vídeo funde a blanco · wait: ms máximos sin avanzar antes de saltarlo. */
 export const FILM = { white: 1.9, wait: 7000 };
 /** Giro en rad/s; tiempos en s (photo en ms). */

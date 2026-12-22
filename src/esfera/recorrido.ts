@@ -1,5 +1,5 @@
 /** Recorrido: start → logo → texto → bola. */
-import { FILM, QUESTION, READ, TEXT } from '../config';
+import { FILM, QUESTION, READ, TEXT, VIDEO } from '../config';
 import { $, calm, clamp } from './util';
 
 /** Fases: 0 start · 1 vídeo · 1.5 saltando el vídeo · 2 texto · 3 dentro */
@@ -7,10 +7,17 @@ let timer = 0, phase = 0, seen = 0, stamp = 0;
 let entrar: () => Promise<void> | void, enBlanco: () => void;
 const film = $<HTMLVideoElement>('film');
 
-/** El vídeo se baja entero mientras se ve START y se reproduce desde memoria. Si la descarga falla, se usa el archivo directo. */
-let enMemoria = false, bajada: Promise<void> = Promise.resolve();
+/** Dos vídeos: vertical y horizontal. Se baja entero solo el que toca mientras se ve START y se reproduce desde memoria.
+ *  Si giran la pantalla antes de pulsar, cambia al otro; después ya no. Si la descarga falla, se usa el archivo directo. */
+const vertical = matchMedia('(orientation:portrait)');
+const guardados = new Map<string, string>();
+let enMemoria = false, bajada: Promise<void> = Promise.resolve(), corte = new AbortController();
 const bajarVideo = () => {
-  bajada = fetch('/logo.mp4').then((r) => { if (!r.ok) throw r.status; return r.blob(); }).then((b) => URL.createObjectURL(b), () => '/logo.mp4').then((src) => { film.src = src; enMemoria = true; });
+  const cual = vertical.matches ? VIDEO.vertical : VIDEO.horizontal; corte.abort(); const { signal } = (corte = new AbortController());
+  enMemoria = false; film.classList.toggle('ancho', !vertical.matches);
+  const poner = (src: string) => { if (signal.aborted) return; film.src = src; enMemoria = true; };
+  if (guardados.has(cual)) { poner(guardados.get(cual)!); return; }
+  bajada = fetch(cual, { signal }).then((r) => { if (!r.ok) throw r.status; return r.blob(); }).then((b) => { const src = URL.createObjectURL(b); guardados.set(cual, src); return src; }, () => cual).then(poner);
 };
 
 export const enVideo = () => phase === 1 || phase === 1.5;
@@ -53,7 +60,8 @@ const write = () => {
 
 /** `alEntrar` muestra la bola; `alBlanco` avisa de que la pantalla está en blanco y quieta; `conVideo` es falso si se entra directo. */
 export const iniciarRecorrido = (alEntrar: typeof entrar, alBlanco: () => void, conVideo: boolean) => {
-  entrar = alEntrar; enBlanco = alBlanco; if (conVideo) bajarVideo();
+  entrar = alEntrar; enBlanco = alBlanco;
+  if (conVideo) { bajarVideo(); vertical.addEventListener('change', () => { if (phase === 0) bajarVideo(); }); }
   $('go').onclick = play; $('sk2').onclick = enter;
   $('snd').onclick = () => { film.muted = !film.muted; $('snd').textContent = film.muted ? 'sound off' : 'sound on'; $('snd').setAttribute('aria-pressed', String(!film.muted)); };
   $('sk1').onclick = () => { if (phase !== 1) return; phase = 1.5; $('wh').animate([{ opacity: +$('wh').style.opacity }, { opacity: 1 }], { duration: calm ? 1 : 450, easing: 'ease-in', fill: 'forwards' }).finished.then((a) => { write(); a.cancel(); }); };

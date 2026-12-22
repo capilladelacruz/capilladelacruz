@@ -9,5 +9,8 @@
 #snd{position:absolute;right:20px;top:14px;min-height:44px;padding:0 6px;opacity:.5;transition:opacity .3s}
 #snd:hover{opacity:1}
 #logo .skip,#snd{mix-blend-mode:difference;color:#fff}
-@media(max-aspect-ratio:1/1){#film{width:240vw;height:135vw;-webkit-mask-image:linear-gradient(#0000,#000 26%,#000 74%,#0000);mask-image:linear-gradient(#0000,#000 26%,#000 74%,#0000)}}
+/* Solo si giran a vertical con el vídeo horizontal ya en marcha: se encoge para que el aro quepa entero y se disimulan sus bordes. */
+@media(orientation:portrait){#film.ancho{width:150vw;height:84.4vw;-webkit-mask-image:linear-gradient(#0000,#000 22%,#000 78%,#0000);mask-image:linear-gradient(#0000,#000 22%,#000 78%,#0000)}}
+/* Y al revés: el vertical en una pantalla apaisada se ve entero de alto. */
+@media(orientation:landscape){#film:not(.ancho){object-fit:contain;-webkit-mask-image:linear-gradient(90deg,#0000 calc(50% - 28vh),#000 calc(50% - 20vh),#000 calc(50% + 20vh),#0000 calc(50% + 28vh));mask-image:linear-gradient(90deg,#0000 calc(50% - 28vh),#000 calc(50% - 20vh),#000 calc(50% + 20vh),#0000 calc(50% + 28vh))}}
 </style>
