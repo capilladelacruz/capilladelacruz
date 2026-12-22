@@ -7,6 +7,12 @@ let timer = 0, phase = 0, seen = 0, stamp = 0;
 let entrar: () => Promise<void> | void, enBlanco: () => void;
 const film = $<HTMLVideoElement>('film');
 
+/** El vídeo se baja entero mientras se ve START y se reproduce desde memoria. Si la descarga falla, se usa el archivo directo. */
+let enMemoria = false, bajada: Promise<void> = Promise.resolve();
+const bajarVideo = () => {
+  bajada = fetch('/logo.mp4').then((r) => { if (!r.ok) throw r.status; return r.blob(); }).then((b) => URL.createObjectURL(b), () => '/logo.mp4').then((src) => { film.src = src; enMemoria = true; });
+};
+
 export const enVideo = () => phase === 1 || phase === 1.5;
 export const quitarStart = () => { $('start').classList.add('off'); $('start').inert = true; };
 
@@ -21,9 +27,11 @@ const watch = () => {
   if (t !== seen) { seen = t; stamp = now; if (t > 0) film.classList.add('in'); } $('wh').style.opacity = String(Math.pow(clamp((t - (D - FILM.white)) / (FILM.white - 0.12), 0, 1), 1.6));
   if (film.ended || t >= D - 0.06 || now - stamp > FILM.wait) write(); else requestAnimationFrame(watch);
 };
+const rodar = () => { stamp = performance.now(); film.play().then(() => requestAnimationFrame(watch), () => write()); };
 const play = () => {
-  phase = 1; seen = 0; stamp = performance.now(); film.volume = 1; quitarStart(); $('logo').classList.add('on'); $('logo').inert = false;
-  film.play().then(() => requestAnimationFrame(watch), () => write());
+  phase = 1; seen = 0; film.volume = 1; quitarStart(); $('logo').classList.add('on'); $('logo').inert = false;
+  if (enMemoria) rodar();
+  else { film.load(); bajada.then(() => { if (phase === 1) rodar(); }); } // load() dentro del toque: Safari deja sonar el vídeo cuando llegue
 };
 const hush = () => { const v0 = film.volume, t0 = performance.now(), f = () => { const x = clamp((performance.now() - t0) / 500, 0, 1); film.volume = v0 * (1 - x); if (x < 1) requestAnimationFrame(f); else film.pause(); }; f(); };
 
@@ -38,9 +46,9 @@ const write = () => {
   timer = window.setTimeout(next, 600); enBlanco();
 };
 
-/** `alEntrar` muestra la bola; `alBlanco` avisa de que la pantalla está en blanco y quieta. */
-export const iniciarRecorrido = (alEntrar: typeof entrar, alBlanco: () => void) => {
-  entrar = alEntrar; enBlanco = alBlanco;
+/** `alEntrar` muestra la bola; `alBlanco` avisa de que la pantalla está en blanco y quieta; `conVideo` es falso si se entra directo. */
+export const iniciarRecorrido = (alEntrar: typeof entrar, alBlanco: () => void, conVideo: boolean) => {
+  entrar = alEntrar; enBlanco = alBlanco; if (conVideo) bajarVideo();
   $('go').onclick = play; $('sk2').onclick = enter;
   $('snd').onclick = () => { film.muted = !film.muted; $('snd').textContent = film.muted ? 'sound off' : 'sound on'; $('snd').setAttribute('aria-pressed', String(!film.muted)); };
   $('sk1').onclick = () => { if (phase !== 1) return; phase = 1.5; $('wh').animate([{ opacity: +$('wh').style.opacity }, { opacity: 1 }], { duration: calm ? 1 : 450, easing: 'ease-in', fill: 'forwards' }).finished.then((a) => { write(); a.cancel(); }); };

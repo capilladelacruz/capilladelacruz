@@ -22,7 +22,8 @@ const paint = (c: HTMLCanvasElement, im: Foto, b: Caja) => {
   if (!g.img && im.url) g.listo.then(() => viaje).then(() => { if (g.img && puesta.get(c) === im && cur === im) c.getContext('2d')!.drawImage(g.img, 0, 0, c.width, c.height); });
 };
 const via = (r: Caja, b: Caja) => `translate(${r.x - b.x}px,${r.y - b.y}px) scale(${r.w / b.w},${r.h / b.h})`;
-const count = () => { $('cap').textContent = `${cur!.i + 1} / ${images[cur!.p].length}`; };
+/** Contador, y precarga de la foto siguiente y la anterior. */
+const count = () => { $('cap').textContent = `${cur!.i + 1} / ${images[cur!.p].length}`; const L = images[cur!.p]; grande(L[(cur!.i + 1) % L.length]); grande(L[(cur!.i - 1 + L.length) % L.length]); };
 const ms = calm ? 1 : MOVE.photo;
 
 export const open = async (t: Ficha) => {

@@ -38,7 +38,7 @@ export const cargarMiniaturas = async (prisa: 'low' | 'high', lista: (im: Foto) 
   }));
 };
 
-/** Foto grande: se pide solo al abrirla y se recuerdan las últimas. */
+/** Foto grande: se pide al abrirla (o al abrir su vecina) y se recuerdan las últimas. */
 const cache = new Map<Foto, { img: HTMLImageElement | null; listo: Promise<unknown> }>();
 export const grande = (im: Foto) => {
   let c = cache.get(im);

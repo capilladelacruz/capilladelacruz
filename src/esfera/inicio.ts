@@ -30,10 +30,10 @@ if (crear()) {
     step(dt); st.hover = st.down || st.tt < total() || mouse.x < 0 || st.page === 'bio' ? null : pick(mouse.x, mouse.y); $('gl').classList.toggle('hit', !!st.hover); draw();
   };
 
-  iniciarNavegacion(); iniciarVisor(); iniciarRecorrido(enter, () => { if (completas) subir(); });
+  iniciarNavegacion(); iniciarVisor(); iniciarRecorrido(enter, () => { if (completas) subir(); }, !directo);
   addEventListener('resize', () => { encajar(); recolocar(); if (st.run && st.frozen) { step(0); draw(); } });
   requestAnimationFrame(loop);
 } else {
-  iniciarCuadricula(); iniciarRecorrido(mostrarCuadricula, () => {});
+  iniciarCuadricula(); iniciarRecorrido(mostrarCuadricula, () => {}, !directo);
 }
 if (directo) entrarDirecto();
