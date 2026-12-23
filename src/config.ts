@@ -44,11 +44,11 @@ export const BIO = {
   /** La frase, por líneas ('' = línea vacía). Su última palabra es el nombre, que ya está en pantalla y no se mueve. */
   phrase: ['We have interesting stories of our own,', 'but this is not about us.', '', 'Capilladelacruz is about'],
   /** Segundos: pausa separados · viaje · luz (de juntos a página en blanco) · lectura con la frase completa. */
-  time: { off: 2, go: 3.4, light: 4.8, read: 3 },
+  time: { off: 1.2, go: 4.4, light: 4.8, read: 3.6 },
   /** Cómo se llena la página: 'rectangulo' (la foto quemada crece, borde limpio) o 'luz' (resplandor; va mejor con light: 5.2). */
   opening: 'rectangulo' as 'rectangulo' | 'luz',
   /** Segundos: espera inicial, por palabra, pausa entre líneas, salida por palabra y fundido. */
-  say: { start: 0.35, word: 0.2, line: 0.35, out: 0.07, fade: 0.8 },
+  say: { start: 0.4, word: 0.26, line: 0.45, out: 0.09, fade: 1 },
 };
 
 /** Texto de la intro, en ms: por palabra; pausa añadida tras . : ? y entre párrafos; espera al terminar; pregunta sola. */
