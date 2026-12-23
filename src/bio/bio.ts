@@ -5,11 +5,17 @@ import { revelar } from './foto';
 
 /* Partitura: 0 = recién juntos, 1 = página en blanco. La vuelta es exactamente al revés.
    quema: la foto se sobreexpone, primero lo más claro · halo: el rectángulo brilla · luz: inunda la página
+   crece: el rectángulo blanco se agranda hasta los bordes, sin degradado
    une: CAPILLA DE LA CRUZ se cierra en CAPILLADELACRUZ */
-const SCORE = { quema: [[0, 0], [0.5, 1]], halo: [[0.12, 0], [0.52, 1]], luz: [[0.4, 0], [0.92, 1]], une: [[0.46, 0], [0.88, 1]] };
+const NADA = [[0, 0], [1, 0]];
+const SCORE = BIO.opening === 'luz'
+  ? { quema: [[0, 0], [0.5, 1]], halo: [[0.12, 0], [0.52, 1]], luz: [[0.4, 0], [0.92, 1]], crece: NADA, une: [[0.46, 0], [0.88, 1]] }
+  : { quema: [[0, 0], [0.42, 1]], halo: NADA, luz: NADA, crece: [[0.4, 0], [1, 1]], une: [[0.5, 0], [0.92, 1]] };
 const RATIO = 4 / 5, { off, go, light, read } = BIO.time, SAY = BIO.say;
 const soft = (x: number) => { x = clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
-const nota = (u: keyof typeof SCORE, g: number) => { const [[a, x], [b, y]] = SCORE[u]; return g <= 0 ? 0 : x + (y - x) * soft((g - a) / (b - a)); };
+/** Más pareja que `soft`: sin acelerón a mitad de camino. */
+const suave = (x: number) => (1 - Math.cos(Math.PI * x)) / 2;
+const nota = (u: keyof typeof SCORE, g: number, recta = false) => { const [[a, x], [b, y]] = SCORE[u]; return g <= 0 ? 0 : x + (y - x) * (recta ? clamp((g - a) / (b - a), 0, 1) : soft((g - a) / (b - a))); };
 
 const bio = $('bio'), ui = $('ui'), lienzo = $<HTMLCanvasElement>('bgl'), frase = $('say');
 const nombre = [...bio.querySelectorAll<HTMLElement>('.tx')], palabras = [...frase.querySelectorAll('span')], fotos = [...bio.querySelectorAll<HTMLImageElement>('[data-retrato]')];
@@ -17,10 +23,11 @@ const nombre = [...bio.querySelectorAll<HTMLElement>('.tx')], palabras = [...fra
 /* ---------- Medidas ---------- */
 let W = 0, H = 0, D = 1, w = 0, h = 0, gap = 0, top0 = 0, TW: number[] = [], SH = 0;
 const medir = () => {
-  W = innerWidth; H = innerHeight; D = Math.min(2, devicePixelRatio); lienzo.width = Math.round(W * D); lienzo.height = Math.round(H * D);
+  W = bio.clientWidth; H = bio.clientHeight; const movil = Math.min(W, H) < 600; D = Math.min(movil ? 3 : 2, devicePixelRatio); // en el móvil, toda su resolución: borde nítido
+  lienzo.width = Math.round(W * D); lienzo.height = Math.round(H * D);
   const s = W < 720, m = s ? 16 : 48, menu = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fin-menu')) || (s ? 92 : 58);
-  gap = s ? 14 : Math.min(56, W * 0.04); h = Math.min(H - (s ? 250 : 200), (W - m * 2 - gap) / 2 / RATIO); w = Math.round(h * RATIO * D) / D; h = Math.round(h * D) / D;
-  top0 = Math.round(Math.max(menu + 4, (H - (s ? 90 : 64) - h - 46) / 2) * D) / D; TW = nombre.map((e) => e.getBoundingClientRect().width); SH = frase.offsetHeight;
+  gap = s ? 14 : Math.min(56, W * 0.04); h = Math.min(movil && !s ? H - menu - 75 : H - (s ? 250 : 200), (W - m * 2 - gap) / 2 / RATIO); w = Math.round(h * RATIO * D) / D; h = Math.round(h * D) / D;
+  top0 = Math.round(Math.max(menu + 4, (H - (s ? 0 : 64) - h - 46) / 2) * D) / D; TW = nombre.map((e) => e.getBoundingClientRect().width); SH = frase.offsetHeight;
 };
 /** Siempre 4:5, con zoom y posición; nunca se sale de la foto. */
 const encuadre = (i: number) => { const { zoom, x, y } = BIO.people[i], a = fotos[i].naturalWidth / fotos[i].naturalHeight; let cw = 1, ch = 1; if (a > RATIO) cw = RATIO / a; else ch = a / RATIO; cw /= zoom; ch /= zoom; return [((1 - cw) / 2) * (1 + x), ((1 - ch) / 2) * (1 + y), cw, ch]; };
@@ -35,7 +42,7 @@ export const pintar = (nk: number, ng: number, T = reloj) => {
   let x0 = -l - t0 / 2, x1 = l - one / 2; x0 += (-all / 2 - x0) * k; x1 += (all / 2 - one - x1) * k;
   nombre.forEach((e, i) => { e.style.transform = `translate3d(${i ? x1 : x0}px,${y}px,0)`; if (i) x1 += TW[i] + sp; });
   frase.style.transform = `translate3d(0,${y - SH}px,0)`;
-  pincel?.({ S: [W * D, H * D], ra: [xa * D, top0 * D, w * D, h * D], rb: [xb * D, top0 * D, w * D, h * D], ca: encuadre(0), cb: encuadre(1), quema: [nota('quema', g)], halo: [nota('halo', g)], luz: [nota('luz', g)], T: [T] });
+  pincel?.({ S: [W * D, H * D], ra: [xa * D, top0 * D, w * D, h * D], rb: [xb * D, top0 * D, w * D, h * D], ca: encuadre(0), cb: encuadre(1), quema: [nota('quema', g)], halo: [nota('halo', g)], luz: [nota('luz', g)], crece: [suave(nota('crece', g, true))], T: [T] });
 };
 
 /* ---------- Frase: la última palabra es el nombre que ya está en pantalla, y no se mueve ---------- */

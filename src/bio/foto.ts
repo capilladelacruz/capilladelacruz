@@ -1,7 +1,7 @@
-/** Un solo sombreador mezcla las dos fotos: sin capas, sin bordes. La foto se quema, el rectángulo brilla y la luz llena la página. */
+/** Un solo sombreador mezcla las dos fotos: sin capas, sin bordes. La foto se quema y su blanco llena la página. */
 const VS = '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
 const FS = `#version 300 es
-precision highp float; out vec4 o; uniform sampler2D A,B; uniform vec2 S; uniform vec4 ra,rb,ca,cb; uniform float quema,halo,luz,T;
+precision highp float; out vec4 o; uniform sampler2D A,B; uniform vec2 S; uniform vec4 ra,rb,ca,cb; uniform float quema,halo,luz,crece,T;
 float box(vec2 p,vec4 r){vec2 a=clamp(p-r.xy+.5,0.,1.)*clamp(r.xy+r.zw-p+.5,0.,1.);return a.x*a.y;}
 float L(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float n(vec2 p){p=fract(p*vec2(.1031,.103)+T*.013);p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -19,9 +19,11 @@ void main(){
     float x=luz*1.6-.55, W=max(smoothstep(x+.55,x,d/far)*step(.0001,luz),smoothstep(.94,1.,luz)), li=1.-exp(-g*1.5);
     c=mix(c,vec3(1.),clamp(li+W-li*W,0.,1.)*mix(1.,max(quema,1.-m),1.-W));
   }
+  /* o bien, limpio: el rectángulo blanco crece hasta los cuatro bordes a la vez */
+  if(crece>0.) c+=max(box(p,vec4(ra.xy*(1.-crece),mix(ra.zw,S,crece)))-m,0.);
   c+=(n(gl_FragCoord.xy)-.5)*.022*halo*(1.-luz); o=vec4(clamp(c,0.,1.),1.);
 }`;
-const NOMBRES = ['S', 'ra', 'rb', 'ca', 'cb', 'quema', 'halo', 'luz', 'T'] as const;
+const NOMBRES = ['S', 'ra', 'rb', 'ca', 'cb', 'quema', 'halo', 'luz', 'crece', 'T'] as const;
 export type Valores = Record<(typeof NOMBRES)[number], number[]>;
 
 /** Prepara el lienzo con las dos fotos. Devuelve cómo pintarlo, o null si no hay WebGL2. */
